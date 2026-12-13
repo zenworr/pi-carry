@@ -1,0 +1,40 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check
+      - name: Test the actual archive using the Pi SDK
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          tar xzf "$RUNNER_TEMP"/pi-carry-*.tgz -C "$RUNNER_TEMP"
+          diff -r src "$RUNNER_TEMP/package/src"
+          CARRY_PACKAGE="$RUNNER_TEMP/package" npm test
+          node --max-old-space-size=768 bench/scale.mjs "$RUNNER_TEMP/package"
+      - name: Verify the study page
+        run: |
+          node --check docs/figures.js
+          node --test test/article.test.mjs
+  minimum-node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test

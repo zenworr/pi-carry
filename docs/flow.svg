@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 300" width="1040" height="300" role="img" aria-labelledby="t d">
+  <title id="t">The hybrid context policy</title><desc id="d">Work normally. Optional edits can make space early. If needed, archive old tool outputs. If the context is still too large, use a Pi summary. Each path returns to work.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0l10 5-10 5Z" fill="#125f55"/></marker>
+    <pattern id="stripe" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(40)"><path d="M0 0V6" stroke="#9ab9ae" stroke-width="2"/></pattern>
+  </defs>
+  <rect x="1" y="1" width="1038" height="298" rx="17" fill="#faf8f1" stroke="#cad3c9"/>
+  <g stroke="#125f55" stroke-width="2.3" fill="none" marker-end="url(#arrow)">
+    <path d="M216 124H293"/><path d="M505 124h83"/><path d="M804 124h56"/>
+    <path d="M398 169v75H942v-74"/>
+  </g>
+  <g fill="#fefdf9" stroke="#193936" stroke-width="1.7">
+    <rect x="28" y="80" width="188" height="89" rx="10"/><rect x="296" y="80" width="209" height="89" rx="10" fill="#e3efe9"/>
+    <rect x="590" y="80" width="214" height="89" rx="10" fill="#fce9d5"/><rect x="863" y="80" width="151" height="89" rx="44" fill="#095b51"/>
+  </g>
+  <path d="M45 77V65h153v12" fill="url(#stripe)" stroke="#193936"/><path d="M53 62V51h138v11" fill="url(#stripe)" stroke="#193936"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#173a36" font-size="21" font-weight="bold">
+    <text x="122" y="118">Work normally</text><text x="400" y="118">File old results</text><text x="697" y="118">Ask Pi for</text><text x="697" y="144">a summary</text><text x="939" y="132" fill="#fff">Continue</text>
+    <g font-size="17" font-weight="normal"><text x="122" y="144">Edit if helpful</text><text x="400" y="144">Keep references</text><text x="256" y="60">Over budget?</text><text x="548" y="60">Still over?</text><text x="256" y="109">Yes</text><text x="548" y="109">Yes</text><text x="512" y="229">Enough room</text></g>
+  </g><path d="M122 169v75h275" stroke="#125f55" fill="none" stroke-width="2.3"/><circle cx="398" cy="244" r="4" fill="#125f55"/>
+</svg>

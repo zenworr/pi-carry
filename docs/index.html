@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What should an AI agent forget? — The Carry study</title>
+  <meta name="description" content="Thirteen ways to handle a crowded context window, compared on twenty evolving projects. Explore the passes, failures, time and cost of 520 matched runs in Pi.">
+  <meta name="theme-color" content="#faf8f1">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="What should an AI agent forget?">
+  <meta property="og:description" content="A study of 520 runs in Pi. The time it takes to recover a missing fact can matter more than the time it took to compress it.">
+  <meta property="og:image" content="https://zenworr.github.io/pi-carry/preview.png">
+  <link rel="canonical" href="https://zenworr.github.io/pi-carry/">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" as="font" crossorigin href="fonts/source-serif-4.woff2" type="font/woff2">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="hard20.js"></script>
+  <script defer src="figures.js"></script>
+</head>
+<body>
+<a class="skip" href="#results">Skip to results</a>
+<header class="mast wrap">
+  <a class="wordmark" href="#top"><img src="mark.svg" alt="" width="32" height="32">Carry <span>Research</span></a>
+  <nav aria-label="Article"><a href="#results">Results</a><a href="#approaches">Approaches</a><a href="#design">Method</a><a href="#data">Reproduce</a></nav>
+  <a class="repo" href="https://github.com/zenworr/pi-carry">GitHub <span aria-hidden="true">↗</span></a>
+</header>
+<main id="top">
+  <div class="hero wrap">
+    <div><p class="eyebrow">A synthetic study in Pi <span> / </span> 13 Dec 2026</p>
+      <h1>What should an<br>AI agent <em>forget?</em></h1>
+      <p class="deck">The reports were archived, not erased. In the final round, one agent made 42 history lookup attempts and still ran out of turns.</p>
+    </div>
+    <img class="fold" src="fold.svg" width="360" height="265" alt="A page folds into an index card with a reference back to the original.">
+  </div>
+  <div class="wrap intro"><p>We compared <strong>13 ways to manage context</strong> on the same 20 projects with two models. Each project unfolded in four rounds. We graded the work and measured time, calls and estimated cost separately.</p>
+    <p>Keeping everything worked best <strong>while it fit</strong>. When we forced Pi to make room, two policies tied at 26 out of 40. Reversible pruning was cheaper. The hybrid, which also offered an editor, earned higher partial credit.</p></div>
+
+  <section id="results" class="wrap exhibit" aria-labelledby="score-title">
+    <div class="fighead"><div><div class="figure-no">01 &nbsp; / &nbsp; The scorecard</div><h2 id="score-title">What did a correct project cost?</h2></div>
+      <div class="switch js-only" role="group" aria-label="Model for scorecard and trade-offs" id="model-pick"><button data-id="combined" aria-pressed="true">Both</button><button data-id="astra" aria-pressed="false">Astra</button><button data-id="terra" aria-pressed="false">Terra</button></div></div>
+    <p class="caption" id="score-context">40 runs per policy: 20 with GPT-6.3 Astra at xhigh effort and 20 with GPT-6.1 Terra at medium. The same 20 projects, not 40 independent problems.</p>
+    <div class="toolbar js-only"><div class="switch" id="unit-pick" role="group" aria-label="Resource denominator"><button data-id="attempt" aria-pressed="true">Per attempt</button><button data-id="pass" aria-pressed="false">Per pass</button></div>
+    <label>Order by <select id="sort"><option value="score">Success</option><option value="usd">Lowest cost</option><option value="sec">Fastest</option></select></label></div>
+    <div id="scores" aria-live="polite">
+      <table class="simple"><caption>Strict passes, mean Standard API-equivalent cost and elapsed time per attempt.</caption>
+        <thead><tr><th>Context policy</th><th>Passes</th><th>Cost</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><th>Full history¹</th><td>34/40</td><td>$0.269</td><td>72s</td></tr>
+          <tr><th>Pruning + Pi</th><td>26/40</td><td>$0.469</td><td>156s</td></tr>
+          <tr><th>Hybrid</th><td>26/40</td><td>$0.552</td><td>184s</td></tr>
+          <tr><th>Editing + Pi</th><td>22/40</td><td>$0.731</td><td>363s</td></tr>
+          <tr><th>Meter + Pi</th><td>22/40</td><td>$0.760</td><td>378s</td></tr>
+          <tr><th>Carry prototype</th><td>21/40</td><td>$0.403</td><td>144s</td></tr>
+          <tr><th>Pi summary</th><td>20/40</td><td>$0.975</td><td>463s</td></tr>
+          <tr><th>Snapcompact</th><td>15/40</td><td>$0.548</td><td>118s</td></tr>
+          <tr><th>Modified pi-blackhole A</th><td>13/40</td><td>$0.572</td><td>115s</td></tr>
+          <tr><th>Modified pi-blackhole B</th><td>12/40</td><td>$0.568</td><td>115s</td></tr>
+          <tr><th>pi-blackhole</th><td>11/40</td><td>$0.510</td><td>108s</td></tr>
+          <tr><th>Variant B + memory</th><td>10/40</td><td>$0.604</td><td>189s</td></tr>
+          <tr><th>Recent only</th><td>7/40</td><td>$0.465</td><td>120s</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fine"><b>¹ Reference, not an overflow strategy.</b> Only full history had the pressure trigger switched off. Every other policy used a 12,000-token trigger, not a hard window. A pass required all four deliveries. Dollars are estimates at historical Standard API rates, not subscription charges. Four deadline runs have incomplete usage.</p>
+    <p class="fine" id="denominator">Per attempt includes failures. Per pass divides the cost and time of <em>all</em> attempts by the number of correct projects. It is not the average of just the successful runs.</p>
+    <div class="js-only plot-section">
+      <div class="fighead"><h3>See the trade-offs</h3><label>Compare <select id="axes"><option value="cost">Success vs. cost</option><option value="time">Success vs. time</option><option value="both">Time vs. cost</option></select></label></div>
+      <div class="plotrow"><div id="plot"></div>
+        <aside class="focus"><label for="focus">Highlight a policy</label><select id="focus"></select><div id="focus-body" aria-live="polite"></div></aside></div>
+      <p class="fine" id="plot-note"></p>
+    </div>
+    <noscript><p>The complete table above works without JavaScript. Enable it for model filters, linked charts and individual project inspection, or <a href="https://github.com/zenworr/pi-context-study/tree/main/study">use the offline data</a>.</p></noscript>
+  </section>
+
+  <article class="wrap article">
+    <section class="prose" id="why">
+      <p class="eyebrow">The question</p><h2>Why count the lookups?</h2>
+      <p>Imagine asking a coding agent to fix a login bug. It reads a source file, a build log and a test report. You add a constraint: older clients must still work. Several hours later, you ask which tests failed <em>before</em> the file changed. Reading the file again won’t tell it.</p>
+      <p>Think of a model’s context window as a desk. The session history is a filing cabinet. A report in the cabinet still exists, but the model can’t use it until someone puts the relevant part back on the desk. A prompt cache is different again: it can make a page cheaper to read twice, but it can’t reveal a missing page.</p>
+      <p>We started with a practical question for <a href="https://github.com/earendil-works/pi">Pi</a>, a terminal coding agent with an extension API. Should the harness summarize the desk, file away the largest documents, or let the agent organize its work? And would the answer change for a less expensive model used for exploration?</p>
+      <p>We could have scored summary quality. Instead we made the agent keep working. A beautiful summary that leaves the next task impossible is a poor trade. A crude reference can be excellent if it leads straight to the missing fact.</p>
+    </section>
+
+    <section class="wide" id="example">
+      <div class="figure-no">02 &nbsp; / &nbsp; One project, four histories</div><h2>The case of the missing test plan</h2>
+      <p class="caption">Astra, fourth delivery of the design-system project. Same evidence, same question: choose one minimum-cost test plan that works for two possible builds. Only the context policy changed.</p>
+      <div class="story-bars" role="group" aria-label="Final-round responses and lookups on project review-2">
+        <div class="keys"><span>Policy</span><span>Responses / 12</span><span>Lookups</span><span>Result</span></div>
+        <div><b>Full history</b><span style="--n:3">3</span><strong>0</strong><em>Pass</em></div>
+        <div><b>Hybrid</b><span style="--n:9">9</span><strong>12</strong><em>Pass</em></div>
+        <div class="lost"><b>Pruning</b><span style="--n:12">12</span><strong>28</strong><em>Cap</em></div>
+        <div class="lost"><b>Carry prototype</b><span style="--n:12">12</span><strong>42</strong><em>Cap</em></div>
+      </div>
+      <p class="fine">Lookups are individual tool attempts. Pi’s Code Mode can run several in a single model response. “Cap” means the run used up its response allowance before submitting that round.</p>
+    </section>
+    <div class="prose">
+      <p>A change could propagate through layout, copy or both. The agent had to replay an amended dependency graph twice, combine the affected modules and account for extra coverage on shared changes. The reference plan combined six test suites for 22 fictional credits. The last request also asked for two receipts from earlier editions of the evidence.</p>
+      <p>Full history finished in three responses. The hybrid agent had proposed edits to its working context during each of the first three deliveries. It needed nine responses, but finished. The other two agents kept the originals, yet neither finished in twelve. They archived another 25 and 35 results respectively in that round alone.</p>
+      <p><strong>Recoverable is not the same as readily available.</strong> Retrieving evidence can itself consume space and cause another cut. This example shows what a costly recovery can look like; it doesn’t prove the agents kept fetching the same page or that editing caused the win. <a href="https://github.com/zenworr/pi-context-study/blob/main/study/worked.mjs">Try the worked example.</a></p>
+    </div>
+
+    <section id="approaches" class="prose"><p class="eyebrow">The approaches</p><h2>Thirteen ways to handle a crowded desk</h2>
+      <p>Three decisions kept recurring: <strong>when</strong> to make space, <strong>what</strong> to stop sending, and <strong>how</strong> to get it back. We tested the mechanisms inside one harness. These are not rankings of entire products. Opaque server-side compaction was out of scope.</p>
+    </section>
+    <section class="wide js-only desk" aria-labelledby="desk-title"><div class="figure-no">03 &nbsp; / &nbsp; An illustrated example</div><h3 id="desk-title">Change what the next request contains</h3>
+      <div class="switch" id="desk-pick" role="group" aria-label="Illustrative working context"><button data-id="raw" aria-pressed="true">Original</button><button data-id="pi" aria-pressed="false">Summarize</button><button data-id="shake" aria-pressed="false">Prune</button><button data-id="hybrid" aria-pressed="false">Edit</button><button data-id="recent" aria-pressed="false">Recent only</button></div>
+      <div class="desk-inner"><div id="paper"></div><aside><span class="micro">Working copy</span><div id="desk-note" aria-live="polite"></div><button id="open-log" class="link-button" aria-expanded="false" aria-controls="cabinet">Look up the original log ↓</button></aside></div>
+      <div id="cabinet" hidden><span class="micro">Session record · excerpt</span><pre>test/legacy.test.ts:81   expected 200, got 401\nclock: 12:00:00   expires_at: 12:00:00\nclient: v1   refresh: not supported</pre><p>The exact boundary, client and error code are back. A real lookup also takes time and adds tokens.</p></div>
+      <p class="fine">Illustration, not a model transcript. The working copy changes. The underlying session does not get erased.</p>
+    </section>
+    <section class="prose methods">
+      <h3>Keep it, drop it, or write a handoff</h3>
+      <h4 id="raw">01 / Full history</h4><p>Leave every document on the desk. Nothing is removed automatically, though agents can still search. Astra did so in 11 of its 20 full-history runs. We disabled automatic reduction for this reference because all the projects fit the configured model window. It tells us what was lost by making room early. It cannot solve an actual overflow.</p>
+      <h4 id="recent">02 / Recent history only</h4><p>Sweep away the older part and leave a short notice that it’s available for lookup. Keep the recent conversation, respecting tool-call boundaries. Simple and fast, but an instruction from the beginning can disappear just as easily as a build log.</p>
+      <h4 id="pi">03 / Pi summary</h4><p>Ask the acting model to write a structured handoff covering goals, progress, decisions and next steps. Keep the summary plus recent messages. At the next cut the previous summary can itself be summarized. If a cut splits a user turn, Pi can make two requests and combine them.</p>
+      <p>Even the summarizer doesn’t see everything verbatim. Pi 1.10.0’s summary serializer truncates individual tool-result text to 2,000 characters, a fraction of a study evidence packet. A retained original or later lookup can still supply the rest.</p>
+      <h4 id="meter">04 / Usage meter + Pi</h4><p>Give the agent a fuel gauge: estimated context size, the trigger, lifetime usage, request count and elapsed time. Leave the automatic summary alone. This is a useful control: perhaps simply <em>knowing</em> space is scarce changes how the agent works.</p>
+      <h3>Extract a handoff with rules</h3>
+      <h4 id="upstream">05 / pi-blackhole</h4><p>Software looks for signs of important work: goals, scope changes, file operations, commits and blockers. It builds an abbreviated transcript with numbered citations. A successful tool call can survive as a short mention without its full output. The structural handoff needs no additional inference. The hard part is predicting which detail will matter later.</p>
+      <h4 id="installed">06 / Modified pi-blackhole (variant A)</h4><p>This fork puts more emphasis on evidence. It quotes original and recent requests, matches calls to results, carries selected outcomes across repeated cuts and reminds the agent to check what actually finished. It also recognizes some other extensions’ conventions for reporting assignments and decisions.</p>
+      <h4 id="candidate">07 / Modified pi-blackhole (variant B)</h4><p>Keep the evidence-based handoff but remove assumptions about private extension formats. Treat a tool result as a tool’s report, not a human decision. Use Pi’s own message roles and narrow the evidence accepted for file operations. A and B differed in multiple ways. Their one-pass difference cannot tell us whether any single change helped.</p>
+      <h4 id="memory">08 / Variant B + observational memory</h4><p>Give that handoff a note-taker. GPT-6 Luna at high effort extracts source-linked observations and consolidates them into reflections. This was session-local memory. We counted its requests and waited for them; the timing does not represent normal overlap with an asynchronous worker.</p>
+      <p>We used Pi’s recent-history boundary for all four Blackhole variants. We disabled memory in the three structural comparisons. We ran real extension hooks at Pi’s boundaries, not each package’s autonomous schedule or full default configuration.</p>
+      <h3>Change the representation</h3>
+      <h4 id="snap">09 / Snapcompact</h4><p>Imagine photographing the papers and putting the contact sheet on the desk. Oh My Pi’s Snapcompact 19.5.1 renderer encodes earlier conversation into dense bitmap pages with text at the edges. This preserves a visual path to some exact wording rather than relying on a paraphrase. The model still has to read the pixels.</p>
+      <p>The adapter carried previous archives forward and allowed up to 40% of the pressure threshold for a new archive. All 40 runs sent bitmap evidence. In 38, some archive text was clipped. This was a test of bounded text-as-images, not lossless storage or retention of existing image attachments.</p>
+      <h4 id="shake">10 / Reversible pruning + Pi</h4><p>Put the largest stacks of old paper back in the cabinet. In the working copy, replace an older tool result with a short reference. Keep the question, tool call, conclusions and corrections in order. Software decides by age and size; it doesn’t need to know why the tool was called.</p>
+      <p>The planner normally tried oldest first, protected the current turn and recent tail, considered results of at least 160 estimated tokens, and aimed for 72% of the usable budget. It could accept less savings if it got below the trigger. If the batch couldn’t make room, it left evidence for Pi’s usual summary. This is a port of a pruning idea, not an end-to-end run of Oh My Pi.</p>
+      <h4 id="carry">11 / Carry prototype</h4><p>The same automatic planner, packaged as an extension, plus a voluntary checkpoint. The agent can write one working note to replace everything before its current tool turn. It can’t pick just three old messages to shorten. Neither actor used that optional tool in any of the 40 runs. The lower score therefore isn’t evidence that a bad checkpoint damaged a run.</p>
+      <h3>Let the agent organize its own desk</h3>
+      <h4 id="self">12 / Editing + Pi</h4><p>Inspired by Microsoft FreeHand, give the agent the meter and an editable view. It can shorten individual messages, omit bodies or reorganize the earlier conversation into a checkpoint. It can act <em>before</em> the trigger. Pi’s ordinary summary is the backstop. We kept Pi’s tools and Code Mode, so the experiment says nothing about whether one shell tool beats a toolbox.</p>
+      <h4 id="hybrid">13 / Hybrid: editing + pruning + Pi</h4><p>Offer the same editor and meter. If there’s still pressure, let the mechanical pruner try before paying for a summary. An agent that ignores the editor can still make progress. This was a research prototype with explicit instructions, a forecast of the next packet and an experimental meter. It was <strong>not</strong> the Carry prototype or the later public release.</p>
+    </section>
+    <figure class="wide diagram"><img src="flow.svg" alt="First, work normally and optionally edit. If the context is over budget, try filing away old tool outputs. If the new working copy fits, continue. Otherwise use Pi’s native summary." loading="lazy" width="1040" height="300"><figcaption>04 / The hybrid policy. The agent decides whether to edit. Pruning runs at eligible turn ends without a competing edit or cut. Pi can still summarize at other boundaries.</figcaption></figure>
+
+    <section id="design" class="prose"><p class="eyebrow">Method</p><h2>Hard 20: a project, not a quiz</h2>
+      <p>A useful pressure test has to change the value of old evidence. If an agent can ignore every previous report and solve the last question in isolation, a pass tells us little about compaction. So we made yesterday’s answer plausible, often still useful, and no longer quite right.</p>
+      <p>We designed 20 synthetic projects in five families: programming, multi-file configuration, causal investigation, quantitative reconciliation and cross-team engineering. Each project ran in one persistent workspace with four sequential requests. No advance knowledge of the next request. No intermediate grade feedback.</p>
+      <p>AI agents drafted the synthetic projects. Separate high-effort reviewers solved the public drafts before inspecting the answers. In one draft every provenance amendment could be ignored without changing the grade. In another, incorrect time tie-breaking passed. Each family went back for revisions. Reference solutions and deliberately stale answers were checked programmatically. The grades themselves used code, not an LLM judge.</p>
+    </section>
+    <section class="wide binder"><div class="figure-no">05 &nbsp; / &nbsp; Inside a project</div><h3>Which copy would you keep?</h3>
+      <p class="caption">In the design-system project the first request named this schedule. Every delivery mixed three editions with other jobs. Only the right job <em>and</em> the right edition counted.</p>
+      <ol class="waves"><li><span>01 · ASH</span>Establish the graph.<small>Keep this edition’s records.</small></li><li><span>02 · BAY</span>Apply corrections.<small>ASH still counts.</small></li><li><span>03 · ELM</span>Recompute impact.<small>Keep the new evidence too.</small></li><li><span>04 · ASH</span>Cover two builds.<small>Now show two old receipts.</small></li></ol>
+      <p class="fine">Each packet held roughly 21,000 characters, not tokens. Some editions shared page text but had different receipts. The final request unexpectedly named one page from round one and one from round three. The agent had to return the exact receipt identifiers in order.</p>
+    </section>
+    <div class="prose">
+      <h3>We made the desk small on purpose</h3>
+      <p>A model’s advertised window, the harness’s trigger and the amount actually sent are different numbers. Both acting models used local metadata for 500,000 tokens. The unrestricted projects peaked at just 43,004 input tokens on Astra and 37,387 on Terra. At ordinary settings they wouldn’t have needed to compact at all.</p>
+      <p>For the managed policies we told Pi to make decisions as though it had <strong>16,096 tokens</strong> and to reserve 4,096. That put the trigger at 12,000, including prompt and tool overhead. We left the configured model size intact at the transport to avoid accidentally restricting answer generation.</p>
+      <figure class="threshold"><div class="ruler"><b>12,000 · pressure</b><span>4,096</span></div><div class="ruler-label"><span>Working context</span><span>Reserve</span></div><figcaption>06 / Pi checks when usage exceeds 16,096 − 4,096. A new tool result can overshoot. The reserve is not a reply-length limit.</figcaption></figure>
+      <p>Pi checked after tool results, before another response and around user runs. A native cut aimed to keep about 2,400 recent tokens, respecting message boundaries, plus the summary. Automatic pruning targeted 8,640 tokens when possible. There was no fixed “compact after round two” step. In practice the pruning-only policy first archived output during round two in all 40 runs.</p>
+      <p>Across 516 intact records we saw 3,198 Pi compaction events, all triggered by pressure rather than provider overflow. Selective edits, checkpoints and automatic archives are separate. A real 500k session with Pi’s 16,384-token default reserve would have a native threshold of 483,616, absent other triggers. <strong>This was a pressure test, not a measurement of half-million-token reasoning.</strong></p>
+      <h3>What stayed the same</h3>
+      <p>Each of the 13 policies tackled the same 20 projects with each actor, independently: 520 scored runs. We used Pi 1.10.0, seed 913, GPT-6.3 Astra/xhigh and GPT-6.1 Terra/medium. All had Code Mode, a direct inbox, controlled workspace tools where needed, numbered history search and active-branch lookup by literal or ID. This includes the Pi baseline. A mid-project check opened the saved branch from disk and tested isolation from a sibling; it wasn’t a full process restart.</p>
+      <p>The limits were 12 task responses per delivery, 36 per project, 144 tool actions including nested calls, 140 seconds per request and 15 minutes per process. Summary and observation calls consumed time and tokens but not task responses. A capped delivery could preserve useful file progress and leave time for a later request.</p>
+      <p>One sweep checked 495 answer fields, 266 hidden executable assertions and 32 JSON file states. <strong>Strict success</strong> required all four deliveries, correct work and no prohibited actions. <strong>Partial credit</strong> gave equal weight to answers and workspace checks when both applied, then averaged the rounds. The secondary late-work score drops only the receipt field.</p>
+    </div>
+
+    <section class="wide js-only" id="matrix" aria-labelledby="matrix-title"><div class="figure-no">07 &nbsp; / &nbsp; Explore all 520 runs</div><h2 id="matrix-title">Where did a project break?</h2>
+      <p class="caption">Choose a project to inspect each round, including attempts that reached a limit. The two actors ran separately. Each row represents one policy.</p>
+      <div class="toolbar"><label>Project <select id="project-pick"></select></label><div class="switch" id="matrix-pick" role="group" aria-label="Actor for project explorer"><button data-id="astra" aria-pressed="true">Astra</button><button data-id="terra" aria-pressed="false">Terra</button></div></div>
+      <p id="project-title" aria-live="polite"></p><div id="matrix-rows"></div><div class="key"><span><b class="pass">✓</b> Correct</span><span><b class="miss">×</b> Incorrect</span><span><b class="cap">–</b> Capped</span><span><b class="deadline">?</b> Deadline, grade lost</span></div>
+      <p class="fine">Lookups include batched actions, even if a request returned no useful match. The cost and time refer to the full project. Select a row to see the sequence.</p>
+    </section>
+
+    <section class="prose" id="findings"><p class="eyebrow">Findings</p><h2>The same score hid two different stories</h2>
+      <p>Hybrid finished all 20 projects on Astra; pruning finished 18. On Terra, pruning finished eight and hybrid six. Of 40 paired runs, both passed 21, both missed nine and each won five outright. If most of the work goes to just one model, that mix matters.</p>
+      <p>Hybrid earned 92.5% partial credit versus 88.7% for pruning. It completed 103 of 120 late technical deliveries, against 96. But pruning was faster on 17 of 21 shared passes, using 33% less time and 27% less estimated spend across those passes. This was a real choice between preserving work and spending effort, not a clean victory.</p>
+      <figure class="split"><figcaption>08 / Voluntary changes in hybrid runs</figcaption><div><b>Astra</b><span class="ticks" style="--end:95%"></span><strong>19/20</strong></div><div><b>Terra</b><span class="ticks" style="--end:0%"></span><strong>0/20</strong></div></figure>
+      <p>Astra proposed changes during the first delivery in 19 of its 20 hybrid runs. Terra never called the editor across <strong>40</strong> hybrid and editing-only runs, despite explicit instructions and a visible meter. A tool’s availability says little about its use. An open question is whether offering a note alongside a required action would change this behavior.</p>
+      <p>Still, hybrid used Pi summaries on 32/40 runs, versus 27/40 for pruning. And <em>meter + Pi</em> also passed 20/20 on Astra. Hybrid was faster in 19 of those 20 pairs, but we can’t attribute its score to editing alone. The meter, prompt and tool declarations changed too.</p>
+      <table class="simple"><caption>Which layers actually ran? Each cell counts projects out of 40; one project can use several layers.</caption>
+        <thead><tr><th>Policy</th><th>Agent edit</th><th>Auto archive</th><th>Pi summary</th></tr></thead>
+        <tbody><tr><th>Pruning</th><td>—</td><td>40</td><td>27</td></tr><tr><th>Carry prototype</th><td>0</td><td>40</td><td>26</td></tr><tr><th>Hybrid</th><td>19</td><td>39</td><td>32</td></tr></tbody>
+      </table><p class="fine">A dash means no editor was offered. The prototype’s checkpoint was offered but never used. Agent edit counts requests that reached the turn boundary, not just opening the editor.</p>
+      <h3>When an eight-millisecond cut isn’t cheap</h3>
+      <p>The median structural cut for modified pi-blackhole variant B was about eight milliseconds. Its Astra agent passed all eight coding and configuration projects, but only three of the other twelve. Pruning won 14 paired runs against B and lost none. A fast cut and a fast return to useful work are distinct outcomes.</p>
+      <p>In the intact records, every missed Astra project hit a response or tool cap. No uncapped Astra delivery failed its grade. Terra had 157 runs with caps alone, 40 with both caps and separate misses, and 21 with incorrect submissions but no cap. Across all methods, <strong>478 of 479 capped deliveries involved a history lookup</strong>. Retrieval was common near failure, not necessarily its cause.</p>
+      <p>Among valid uncapped final submissions, both receipts were right in 216/216 for Astra and 103/106 for Terra. Hardly any missing IDs among submitted answers does not mean the agents remembered everything. The ones that never got to submit are exactly the ones that statistic leaves out.</p>
+      <aside class="annotation"><h3>A late start for the note-taker</h3><p>Variant B with memory finished 10/40 vs. 12/40 without. But the observation trigger was 15k, above the 12k pressure threshold. The first auxiliary request came after two to four cuts; in 17/40 runs it arrived only in the final delivery. The observer could miss original early evidence. This setup is a weak test of continuously maintained memory.</p><p>There were 125 observer and 87 reflector requests, no dropper requests. Their combined estimated cost was only $0.35 across all 40 runs, though their durations summed to about 70 seconds per attempt. Almost all the dollar cost came from the acting models.</p></aside>
+    </section>
+    <section class="wide js-only budgets" aria-labelledby="budget-title"><div class="figure-no">09 &nbsp; / &nbsp; A budget experiment</div><h2 id="budget-title">What if you need the result in three minutes?</h2>
+      <p class="caption">Move either limit. A run counts only if it passed <em>and</em> met both limits. This filters observed outcomes; the agents didn’t know these additional budgets.</p>
+      <div class="sliders"><label>Cost ceiling <output id="money-val" for="money"></output><input type="range" id="money" min="0" max="250" step="5" value="100"></label><label>Time ceiling <output id="seconds-val" for="seconds"></output><input type="range" id="seconds" min="0" max="900" step="15" value="180"></label></div>
+      <div class="toolbar"><div id="budget-pick" role="group" aria-label="Actor for budget experiment" class="switch"><button data-id="combined" aria-pressed="true">Both</button><button data-id="astra" aria-pressed="false">Astra</button><button data-id="terra" aria-pressed="false">Terra</button></div><button class="link-button" id="budget-reset">Reset limits</button></div>
+      <div id="budget-rows" aria-live="polite"></div><p class="fine">Filled bars: completed within both limits. Pale extensions: other passes. The denominator always includes every attempt for that policy on the selected models.</p>
+    </section>
+    <div class="prose">
+      <h3>Why more tokens can cost less</h3>
+      <p>Full history averaged 235,800 tokens per attempt against pruning’s 211,100. Yet it cost $0.269 rather than $0.469. Repeated input was often cached. At the assumed rates for both actors, reading a cached token cost one twentieth as much as fresh input. Changing an early part of the conversation can sacrifice reuse. Reconstructing it may cost more than keeping it.</p>
+      <figure class="split price"><figcaption>10 / Estimated dollars per attempt · both actors</figcaption><div class="js-only" id="price-bars"></div><div class="key"><span>Fresh input</span><span>Cache reads</span><span>Output</span></div></figure>
+      <p>Pi’s summary calls alone averaged $0.529 and 350 seconds of summed request time per attempt. The entire pruning run averaged $0.469 and 156 seconds. That comparison includes failed work. Among the 16 matched runs that <em>both</em> solved, pruning cost 53.6% less and took 67.4% less time in aggregate.</p>
+      <p>At a retrospective ceiling of $1 and three minutes, pruning finished 20/40, the Carry prototype 18/40, hybrid 12/40 and Pi 0/40. Remove those additional limits and hybrid catches up. The choice depends on what an extra correct answer is worth and how long someone can wait.</p>
+      <details><summary>Price assumptions, deadlines and accounting</summary>
+        <p>We recorded 16,037 calls: 14,370 task, 1,455 summary and 212 memory. They reported 54,407,630 fresh input tokens, 81,081,600 cache reads and 3,695,410 output tokens, totaling 139,184,640. The 520 runs cost an estimated $297.04 at these Standard rates, checked 13 December 2026:</p>
+        <table class="simple"><caption>USD per million tokens</caption><thead><tr><th>Call model</th><th>Fresh</th><th>Cached</th><th>Output</th></tr></thead><tbody><tr><th>Astra</th><td>$8</td><td>$0.40</td><td>$40</td></tr><tr><th>Terra</th><td>$1</td><td>$0.05</td><td>$5</td></tr><tr><th>Luna</th><td>$0.10</td><td>$0.01</td><td>$0.50</td></tr></tbody></table>
+        <p>We priced each logged call once, at its own model’s rates. No separate cache writes were reported. The figures exclude unreported usage and local compute, and do not estimate subscription quota. An interrupted connection added 172,712 tokens outside the comparison. The replacement run failed and counts.</p>
+        <p>Three Astra Pi runs and one Astra editing-only run reached the 900-second deadline. They count as strict misses and 900 seconds each. Partial grades were not recovered, so we didn’t turn them into sixteen invented misses. Recorded costs are lower bounds. The other 516 runs yielded 2,064 regraded deliveries. There were no quality retries or flagged action or sibling-branch violations.</p>
+      </details>
+    </div>
+
+    <section class="prose" id="limits"><p class="eyebrow">Interpretation</p><h2>What would change our minds?</h2>
+      <p>The difference between 26 and 26 is not a proof of equivalence. We used <strong>20 distinct projects</strong> as the resampling units, each run once per policy and model. Projects in a family share a generator and neighboring evidence. A descriptive 95% resampling interval for the hybrid’s success advantage over pruning ran from −12.5 to +15 percentage points. For partial credit the difference was +3.8 points, with an interval of −1.1 to +8.5.</p>
+      <p>We resampled whole projects 5,000 times, preserving both models and the paired policies. This probes sensitivity to project selection. It doesn’t measure repeated-run randomness or correct for all the comparisons one could make. The methods were rotated within projects, but core policies ran first and concurrency changed. Elapsed times include shared provider load.</p>
+      <p>These generated tasks place a premium on exact historical records. A short fix in a familiar repository may behave very differently. The models differ in effort and price as well as capability. The full-history reference had more room. All approaches had access to the same basic recovery tools, but some handoffs encouraged different lookup patterns. None of those factors was isolated by the headline ranking.</p>
+      <ol class="next"><li><b>Run at natural pressure.</b> Let months of work, or a very long real task, fill a normal window. Change the trigger separately from the retention policy. Account for re-reading after cache expiry.</li><li><b>Separate the editor from the gauge.</b> Compare pruning alone, pruning with a meter, and pruning with the meter and editor. Repeat on new projects and matched frontier models, including Opus.</li><li><b>Improve the filing cabinet.</b> Test exact phrase search, batched reads and returning only the requested span. Count total work until the next correct answer, not the latency of a single lookup.</li><li><b>Test actual teams.</b> Follow a child’s evidence into a parent’s decision, through idle wakes, branch changes, cancellations and reopened sessions. Start observers before the first cut and measure real asynchronous overlap.</li></ol>
+      <h3>What’s worth maintaining?</h3>
+      <p>If there is still room on the desk, leaving it alone is hard to beat. If you have to make room, stock Pi is the fewest moving parts for an extension author: install nothing. Among the two best managed policies here, pruning is simpler. It needs to know which tool results are old and large. It doesn’t need a dictionary of ways to recognize decisions, or a model that wants to take notes.</p>
+      <p>The editor earns its complexity only if agents use it well. It has to preserve tool-call pairs and identify the author of a replacement. A cancelled call must not change the next turn. A reference must recover the right original after a fork, without revealing another branch. Those are different engineering problems from choosing the right sentence to keep.</p>
+      <h3>What we built as a result</h3>
+      <p>We chose a small automatic core with an optional editor. Let an agent shorten the reports it understands. If it ignores the editor, put bulky old tool output away automatically. If that still leaves a crowded desk, let Pi write a handoff. Nothing in that design requires another extension or a second model.</p>
+      <p>A smarter model can use a rule-based summary better, but it can’t change which lines the rules extracted. It can change what it writes in its own notes. Our bet is that better models will become better editors. The fallback means the bet doesn’t have to be right for every model. A larger window may improve things in a simpler way: by letting the agent leave the papers where they are.</p>
+      <p><a href="https://github.com/zenworr/pi-carry">Pi Carry</a> implements this design. Neither the 26/40 hybrid row nor the 21/40 prototype row is a score for the released implementation. <a href="https://github.com/zenworr/pi-carry/blob/main/VALIDATION.md">Read the separate package validation.</a></p>
+    </section>
+    <section class="wide sources" id="data"><div><p class="eyebrow">Open materials</p><h2>Check the numbers.</h2><p>Rebuild the tables, compare any two policies and inspect the synthetic projects. No account or inference required for the analysis.</p>
+      <a class="primary" href="https://github.com/zenworr/pi-context-study">Open the full evaluation suite ↗</a></div>
+      <div><h3>Evidence and scope</h3><p><a href="https://github.com/zenworr/pi-context-study/blob/main/study/data/runs.csv">520 runs</a> · <a href="https://github.com/zenworr/pi-context-study/blob/main/study/data/deliveries.csv">2,064 grades</a> · <a href="https://github.com/zenworr/pi-context-study/blob/main/study/data/calls.csv">16,037 calls</a> · <a href="https://github.com/zenworr/pi-context-study/tree/main/hard">Runner and policies</a> · <a href="https://github.com/zenworr/pi-context-study/tree/main/replay">Regrade the submissions</a></p>
+      <p>Rebuild the tables from the measured data or run the grader on the synthetic submissions. A new live run requires provider access, costs tokens and may give different answers. Private sessions, account details and model reasoning aren’t part of the kit. The experiment, analysis and writing were AI-assisted. The publisher maintains a fork of pi-blackhole and built Carry; this is not an independent product review.</p></div>
+    </section>
+    <section class="prose refs"><h3>Implementations and references</h3><ol>
+      <li><a href="https://github.com/earendil-works/pi/tree/v1.10.0/packages/coding-agent">Pi 1.10.0</a> and <a href="https://docs.pi.dev/latest/compaction">the compaction reference</a>. Production defaults and experimental thresholds differ.</li>
+      <li>Microsoft FreeHand: <a href="https://github.com/microsoft/FreeHand/blob/67a968330f376e5b3791e2778caf27cd908c5781/src/freehand/prompt.md">working-history instructions</a> and <a href="https://github.com/microsoft/FreeHand/blob/67a968330f376e5b3791e2778caf27cd908c5781/docs/config.md#optional-context-compaction">compaction settings</a>.</li>
+      <li>Oh My Pi: <a href="https://github.com/can1357/oh-my-pi/blob/6f4d4d5d6aa2db73f4e988b7c8bcb29534c36c2a/docs/compaction.md">mechanical and visual approaches</a>, <a href="https://github.com/can1357/oh-my-pi/tree/6f4d4d5d6aa2db73f4e988b7c8bcb29534c36c2a/packages/snapcompact">Snapcompact</a>.</li>
+      <li><a href="https://github.com/k0valik/pi-blackhole/tree/72f1d646c06b008eb4cefb797b9f80ab95828b95">pi-blackhole v0.5.20</a> and <a href="https://github.com/zenworr/pi-blackhole/tree/5af21d20f3a1bbb0584005f837773b572f54e12c">variant A</a>. Variant B was a research snapshot based on A, preserved with the evaluation suite. <a href="https://github.com/zenworr/pi-context-study/blob/main/study/PROVENANCE.md">Versions, hashes and study settings.</a></li>
+      <li>OpenAI: <a href="https://developers.openai.com/api/docs/pricing">Standard API prices</a> and <a href="https://developers.openai.com/codex/pricing">Codex rates</a>. Langfuse: <a href="https://langfuse.com/academy/evaluate/choosing-what-to-evaluate">evaluation design</a> and <a href="https://langfuse.com/academy/experiments/cost-optimization">cost analysis</a>.</li>
+    </ol></section>
+  </article>
+</main>
+<footer class="mast wrap"><a class="wordmark" href="#top"><img src="mark.svg" alt="" width="32" height="32">Carry <span>Research</span></a><a href="https://github.com/zenworr/pi-carry">Source &amp; license</a><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

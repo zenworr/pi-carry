@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 960 388" width="960" height="388" aria-labelledby="title desc">
+<title id="title">The original report survives</title><desc id="desc">The model sees the question, a reference, a conclusion and a correction. The full log remains in the session and can be retrieved by the reference.</desc>
+<defs><marker id="end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0l10 5-10 5Z" fill="#095b51"/></marker><pattern id="type" patternUnits="userSpaceOnUse" width="290" height="30"><path d="M0 1H247M0 10H189M0 20H268" stroke="#a0aea2" stroke-width="3"/></pattern></defs>
+<rect width="960" height="388" rx="15" fill="#faf8f1"/>
+<g font-family="Arial,sans-serif" fill="#193936">
+<g font-weight="bold" font-size="24"><text x="33" y="46">Saved in the session</text><text x="540" y="46">Sent to the model</text></g>
+<g fill="#fff" stroke="#b3c3b9" stroke-width="1.5"><rect x="33" y="66" width="384" height="50" rx="6"/><rect x="540" y="66" width="384" height="50" rx="6"/><rect x="33" y="125" width="384" height="119" rx="6"/><rect x="33" y="253" width="384" height="50" rx="6"/><rect x="540" y="184" width="384" height="50" rx="6"/><rect x="33" y="312" width="384" height="50" rx="6"/><rect x="540" y="243" width="384" height="50" rx="6"/></g>
+<g font-size="19"><text x="49" y="98">Fix the login bug.</text><text x="556" y="98">Fix the login bug.</text><text x="49" y="156" font-weight="bold">Test log · 5,000 lines</text><text x="49" y="285">Three expiry tests failed.</text><text x="556" y="216">Three expiry tests failed.</text><text x="49" y="344">Keep older clients working.</text><text x="556" y="275">Keep older clients working.</text></g>
+<path d="M49 172H338V232H49Z" fill="url(#type)"/><rect x="540" y="125" width="384" height="50" rx="6" fill="#d5ebe1" stroke="#095b51"/><text x="556" y="157" font-size="19" fill="#095b51" font-weight="bold">Archived · ref a41b239d</text>
+<path d="M425 150H529" stroke="#095b51" marker-end="url(#end)" stroke-width="2.3"/><path d="M734 301v36H479V212H431" fill="none" stroke="#095b51" stroke-width="2.3" stroke-dasharray="6 5" marker-end="url(#end)"/>
+<text x="548" y="328" fill="#095b51" font-family="monospace" font-size="18">carry_recall</text>
+</g></svg>
