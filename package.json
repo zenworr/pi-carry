@@ -7,7 +7,7 @@
     "type": "git",
     "url": "git+https://github.com/zenworr/pi-carry.git"
   },
-  "homepage": "https://zenworr.github.io/pi-carry/",
+  "homepage": "https://github.com/zenworr/pi-carry#readme",
   "type": "module",
   "keywords": [
     "pi-package"

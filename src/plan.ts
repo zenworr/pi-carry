@@ -1,12 +1,12 @@
 import { getCurrentSystemMessage } from "@earendil-works/pi-ai";
 import { estimateTokens, type ContextEditEntryDraft, type TurnEndEvent } from "@earendil-works/pi-coding-agent";
 
-// The pressure policy tested in the study. Pi (including per-model overrides)
-// owns the trigger and recent suffix; these only control the work at a cut.
+// Pi sets the trigger and recent history to keep, including per-model overrides.
+// These constants only control how much to archive at that boundary.
 const MIN_RESULT = 160;
 const TARGET = 0.72;
 // Pi 1.10 scans the entire raw branch per edit in both preview and commit.
-// Bound that product, including old pre-compaction entries. See the benchmark.
+// Bound that product, including old pre-compaction entries. See bench/pressure.mjs.
 const BRANCH_VISITS_PER_PASS = 250_000;
 
 export function systemSize(event: TurnEndEvent) {

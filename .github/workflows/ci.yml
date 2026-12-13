@@ -22,10 +22,6 @@ jobs:
           diff -r src "$RUNNER_TEMP/package/src"
           CARRY_PACKAGE="$RUNNER_TEMP/package" npm test
           node --max-old-space-size=768 bench/scale.mjs "$RUNNER_TEMP/package"
-      - name: Verify the study page
-        run: |
-          node --check docs/figures.js
-          node --test test/article.test.mjs
   minimum-node:
     runs-on: ubuntu-latest
     timeout-minutes: 10

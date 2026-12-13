@@ -1,8 +1,6 @@
 # Checking Pi Carry 0.2.0
 
-[Interactive study](https://zenworr.github.io/pi-carry/) · [Complete Hard 20 evaluation suite](https://github.com/zenworr/pi-context-study) · [Installation](README.md#install)
-
-**The study compares context policies. The checks here test the extension.** Neither the study’s `carry` prototype nor its research `hybrid` is this build. These checks are not additional rows in the published comparison.
+[Installation](README.md#install) · [How Carry works](README.md#three-layers-in-order)
 
 ## Run locally without a provider
 
@@ -14,7 +12,6 @@ npm run check
 npm test
 npm run test:scale
 node --experimental-strip-types bench/pressure.mjs
-node --test test/article.test.mjs
 ```
 
 To check what a user actually loads, point the integration tests at an extracted package. TypeScript ships as source and Pi loads it directly:
@@ -28,7 +25,7 @@ CARRY_PACKAGE="$out/package" npm test
 node --max-old-space-size=768 bench/scale.mjs "$out/package"
 ```
 
-The 60 extension tests cover planner limits, session and branch changes, retained tool pairing, fileless sessions, reload and disk reopen, Code Mode calls nested inside other tools, caught failures, late cancellation, simultaneous proposals, model switches, virtual routes, image permissions, retrieval cursors, competing edits, steering and pressure estimates. The integration tests use real Pi dispatch and persistence with a scripted transport; they do not prove model performance. Three additional article tests check assets, the scorecard, the worked example and accounting denominators.
+The 60 extension tests cover planner limits, session and branch changes, retained tool pairing, fileless sessions, reload and disk reopen, Code Mode calls nested inside other tools, caught failures, late cancellation, simultaneous proposals, model switches, virtual routes, image permissions, retrieval cursors, competing edits, steering and pressure estimates. The integration tests use real Pi dispatch and persistence with a scripted transport; they do not prove model performance.
 
 ### Scale exercises
 
