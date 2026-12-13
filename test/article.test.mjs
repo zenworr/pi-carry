@@ -46,12 +46,19 @@ test("scorecard and per-pass denominators agree with all 520 rows", () => {
 
 test("non-JavaScript scorecard and the worked example agree with the data", () => {
   const section = html.split('id="scores"')[1].split("</table>")[0];
-  const cells = [...section.matchAll(/<td>([^<]+)<\/td>/g)].map((m) => m[1]);
-  const expected = Object.values(data.panels.combined).sort((a, b) => b.wins - a.wins || a.usd - b.usd);
-  assert.deepEqual(
-    cells,
-    expected.flatMap((m) => [`${m.wins}/${m.n}`, `$${m.usd.toFixed(3)}`, `${Math.round(m.sec)}s`]),
+  const rows = [...section.matchAll(/<tr><th scope="row">(.*?)<\/tr>/gs)].map((m) => m[1]);
+  const expected = Object.entries(data.panels.combined).sort(
+    ([, a], [, b]) => b.wins - a.wins || a.usd - b.usd,
   );
+  assert.equal(rows.length, expected.length);
+  for (const [i, [id, m]] of expected.entries()) {
+    // These links and one-line explanations also supply the interactive table and chart.
+    const heading = rows[i].match(/<a href="#([^"]+)">([^<]+)<\/a>\s*<small>([^<]+)<\/small>/);
+    assert.equal(heading?.[1], id);
+    assert(heading[2].trim() && heading[3].trim());
+    const cells = [...rows[i].matchAll(/<td>([^<]+)<\/td>/g)].map((cell) => cell[1]);
+    assert.deepEqual(cells, [`${m.wins}/${m.n}`, `$${m.usd.toFixed(3)}`, `${Math.round(m.sec)}s`]);
+  }
   for (const [arm, wanted] of Object.entries({
     raw: [3, 0],
     hybrid: [9, 12],

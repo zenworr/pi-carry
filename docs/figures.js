@@ -1,30 +1,32 @@
 // All inputs are local. `hard20` is built from the measurements by study/publish.py.
 (() => {
   "use strict";
-  const { panels, titles, methods, rows } = hard20;
+  const { panels, titles, rows } = hard20;
   const byId = (id) => document.getElementById(id);
   const set = (id, html) => {
     byId(id).innerHTML = html;
   };
-  const names = {
-    raw: "Full history¹",
-    shake: "Pruning + Pi",
-    hybrid: "Hybrid",
-    carry: "Carry prototype",
-    self: "Editing + Pi",
-    meter: "Meter + Pi",
-    pi: "Pi summary",
-    snap: "Snapcompact",
-    installed: "Modified pi-blackhole (variant A)",
-    candidate: "Modified pi-blackhole (variant B)",
-    upstream: "pi-blackhole",
-    memory: "Variant B + memory",
-    recent: "Recent only",
+  // Use the reader-facing names and explanations from the static scorecard in every view.
+  const methods = Object.fromEntries(
+    Array.from(byId("scores").querySelectorAll("tbody th"), (th) => {
+      const link = th.querySelector("a");
+      return [
+        link.hash.slice(1),
+        { name: link.textContent, description: th.querySelector("small").textContent },
+      ];
+    }),
+  );
+  const names = Object.fromEntries(Object.entries(methods).map(([id, method]) => [id, method.name]));
+  const readings = {
+    combined: byId("score-context").innerHTML,
+    astra:
+      "Three methods passed all 20 projects with Astra: full history, the hybrid and a usage meter paired with Pi summaries. Of those three, full history was fastest and cheapest on average, followed by the hybrid.",
+    terra:
+      "With Terra, full history passed 14 of 20 projects. Among the methods that made room, pruning led with eight passes. The hybrid had six. Four methods had no passes at all.",
   };
   const actors = { combined: "Both models", astra: "Astra", terra: "Terra" };
   const short = {
     ...names,
-    raw: "Full history",
     shake: "Pruning",
     installed: "Variant A",
     candidate: "Variant B",
@@ -85,10 +87,7 @@
     if (key === "score") list.sort((a, b) => b.wins - a.wins || a.usd - b.usd);
     else list.sort((a, b) => (a[key] ?? Infinity) - (b[key] ?? Infinity));
     const n = list[0].n;
-    byId("score-context").textContent =
-      pool === "combined"
-        ? "40 runs per policy: 20 with GPT-6.3 Astra at xhigh effort and 20 with GPT-6.1 Terra at medium. The same 20 projects, not 40 independent problems."
-        : `20 projects per policy on ${pool === "astra" ? "GPT-6.3 Astra at xhigh" : "GPT-6.1 Terra at medium"} effort. One run per project and policy.`;
+    set("score-context", readings[pool]);
     const table = list
       .map(
         ({
@@ -97,18 +96,19 @@
           usd: cost,
           sec: time,
         }) => `<tr class="${id === "raw" ? "refrow" : id === "shake" || id === "hybrid" ? "lead" : ""}" style="--tone:${color(id)}">
-      <th scope="row"><a href="#${id}">${names[id]}</a></th><td>${bar(wins, n, `${wins}/${n}`)}</td><td>${bar(cost, highCost, usd(cost))}</td><td>${bar(time, highSec, sec(time))}</td></tr>`,
+      <th scope="row"><a href="#${id}">${names[id]}</a><small>${methods[id].description}</small></th>
+      <td>${bar(wins, n, `${wins}/${n}`)}</td><td>${bar(cost, highCost, usd(cost))}</td><td>${bar(time, highSec, sec(time))}</td></tr>`,
       )
       .join("");
     set(
       "scores",
-      `<table class="bars" aria-label="${actors[pool]}, number of passes and resources per ${per}"><thead><tr><th>Context policy</th><th>Passes</th><th>USD</th><th>Time</th></tr></thead><tbody>${table}</tbody></table>`,
+      `<table class="bars" aria-label="${actors[pool]}, project passes and average cost and time per ${per}"><thead><tr><th>Method</th><th>Passes</th><th>Cost</th><th>Time</th></tr></thead><tbody>${table}</tbody></table>`,
     );
     set(
       "denominator",
       perPass
-        ? "Per pass divides cost and time of <em>all</em> attempts by passes, including spending on failures. A dash means no passes. It is not the mean of successful runs alone."
-        : "Per attempt includes failures. Bar lengths are relative to the longest bar in each resource column. Passes use the full number of runs. Select a policy name for its explanation.",
+        ? `Per pass: divide total cost and time for all ${n} attempts, including failures, by the number of passes. A dash means nothing passed. Costs use published API prices.`
+        : `Per attempt: average cost and time across all ${n} attempts, including failures. We estimated costs using published API prices.`,
     );
     drawPlot();
   }
@@ -153,7 +153,7 @@
       y = scale(yKey, B, T);
     const points = data.map((m) => ({ ...m, x: x.at(m[xKey]), y: y.at(m[yKey]) }));
     const axisX = `${time ? "Seconds" : "USD"} per ${unit} →`;
-    const axisY = resources ? `Seconds per ${unit}` : "Strict success";
+    const axisY = resources ? `Seconds per ${unit}` : "Project pass rate";
     const grid =
       x.ticks
         .map(
@@ -209,10 +209,10 @@
     );
     set(
       "focus-body",
-      `<div style="--tone:${color(selected.id)}"><strong>${pct(selected.success)}</strong><p class="measure">${selected.wins}/${selected.n} · ${usd(selected.usd)} · ${sec(selected.sec)}</p><p>${selected.wins || !perPass ? `Resources per ${unit}.` : "No passes. Cost and time per pass are undefined."} ${methods[selected.id].description.replace("Same planner as shake", "Reversible pruning").replace("shake plus", "pruning plus")}</p><a href="#${selected.id}">How it works →</a></div>`,
+      `<div style="--tone:${color(selected.id)}"><strong>${pct(selected.success)}</strong><p class="measure">${selected.wins}/${selected.n} · ${usd(selected.usd)} · ${sec(selected.sec)}</p><p>${selected.wins || !perPass ? `Cost and time per ${unit}.` : "No passes, so there’s no cost or time per pass."} ${methods[selected.id].description}</p><a href="#${selected.id}">How it works →</a></div>`,
     );
     byId("plot-note").textContent =
-      `${resources ? "Lower left uses less time and money. Success is shown for the selected policy." : "Upper left means more successes for less " + (time ? "time." : "money.")} Select a dot or use the menu. Some points nearly coincide. ${data.length < ids.length ? `${ids.length - data.length} policies with no passes are omitted from this view.` : ""}`;
+      `${actors[pool]} · per ${unit}. Each dot is one method. ${resources ? "Lower left means faster and cheaper." : "Upper left means more passes for less " + (time ? "time." : "money.")} Select a dot or use the menu to see the numbers. Some dots overlap.${data.length < ids.length ? ` ${ids.length - data.length} methods with no passes are omitted from this view.` : ""}`;
   }
   for (const event of ["click", "keydown"])
     byId("plot").addEventListener(event, (e) => {
@@ -248,42 +248,42 @@
       .join(""),
   );
 
-  const brief = ["User", "Fix the login bug. Keep v1 clients working.", "#205d9e"];
-  const report = ["Tool · tests", "5,000 lines of test output …", "#aa4225"];
-  const finding = ["Assistant", "Three expiry tests failed.", "#066356"];
-  const request = ["User", "Which error did the old client get?", "#205d9e"];
+  const brief = ["You", "Fix the login bug. The old app still needs to work.", "#205d9e"];
+  const report = ["Test report · 5,000 lines", "… Old app: expected 200, got 401 at 12:00 …", "#aa4225"];
+  const finding = ["Agent", "Three login tests failed. I fixed the bug and now they pass.", "#066356"];
+  const request = ["You", "What error code did the old app get before the fix?", "#205d9e"];
   const desks = {
     raw: [
       [brief, report, finding, request],
-      "Both the question and the log are here. The exact error code is available without a lookup, but the entire report takes space.",
+      "The model can read the code directly: 401. We’ve shown just the relevant line here, but all 5,000 lines take up room.",
     ],
     pi: [
       [
         [
-          "Generated handoff",
-          "Fix login for v1. Three expiry tests fail. Check the boundary condition.",
+          "Summary",
+          "Fixed a login bug affecting the old app. Three tests failed before the fix and now pass.",
           "#674794",
         ],
         request,
       ],
-      "A handoff can preserve the diagnosis and lose a number. The author of this example didn’t know the next question.",
+      "The summary says what was fixed. It leaves out the code, so the agent needs to find the original report.",
     ],
     shake: [
-      [brief, ["Archived report", "Read the original via ref a41b239d.", "#aa4225"], finding, request],
-      "Only the test output has been filed away. The exact error is one lookup away. The user’s requirement and the conclusion are still here.",
+      [brief, ["Test report", "Filed away. Look up report A17.", "#aa4225"], finding, request],
+      "Your instruction and the agent’s reply are unchanged. Where the report used to be, there’s a reference the agent can follow.",
     ],
     hybrid: [
       [
         brief,
-        ["Assistant note about the log", "v1 got 401 at exact expiry. Original: a41b239d.", "#674794"],
+        ["Agent’s note", "Old app got 401 when the login expired. Report A17.", "#674794"],
         finding,
         request,
       ],
-      "In this example the agent kept the right detail. It could also keep the wrong one. Automatic pruning and a Pi summary remain available if it runs out of space.",
+      "This time the agent chose to keep the code. Had you asked for the exact time instead, it would still need the report.",
     ],
     recent: [
-      [["Notice", "Earlier conversation available in history.", "#506460"], finding, request],
-      "Keeping just the end is cheap. Both the requirement and the log are gone from view. The agent has to work out what to search for.",
+      [["Notice", "Earlier messages are available in the saved conversation.", "#506460"], finding, request],
+      "The model sees the last exchange, but neither your original instruction nor the report. What would you search for?",
     ],
   };
   function desk(id) {
@@ -298,7 +298,7 @@
   function openCabinet(visible) {
     byId("cabinet").hidden = !visible;
     byId("open-log").setAttribute("aria-expanded", String(visible));
-    byId("open-log").textContent = visible ? "Put away the original ↑" : "Look up the original log ↓";
+    byId("open-log").textContent = visible ? "Hide the report ↑" : "Look up the original report ↓";
   }
   byId("open-log").onclick = () => openCabinet(byId("cabinet").hidden);
   bindSwitch("desk-pick", desk);
@@ -306,39 +306,66 @@
 
   let actor = "astra";
   const project = byId("project-pick");
-  const topics = [
-    "Depot pricing",
-    "Sound catalog",
-    "Kiln scheduling",
-    "Royalty pool",
-    "Rolling stock",
-    "Film bundles",
-    "Solar co-op",
-    "Book index",
-    "Crate exchange",
-    "Tile rendering",
-    "Meter revisions",
-    "Mural merge",
-    "Rendering invoices",
-    "Orchard logistics",
-    "Experiment analysis",
-    "Festival booking",
-    "Release trains",
-    "Museum catalog",
-    "Design system",
-    "Editor rollout",
-  ];
+  const topics = {
+    "code-0": ["Depot pricing", "Recreate the prices a depot would have quoted on earlier dates."],
+    "code-1": ["Sound catalog", "Combine several editors’ updates into the catalog a listener would see."],
+    "code-2": ["Kiln scheduling", "Work out which jobs can run in a single kiln and when."],
+    "code-3": ["Royalty pool", "Divide royalties to the cent after correcting who owns what."],
+    "config-0": [
+      "Train scheduling",
+      "Assign trains to routes under changing rules and keep one train in reserve.",
+    ],
+    "config-1": [
+      "Film bundles",
+      "Choose eligible film versions and language tracks, then calculate royalties.",
+    ],
+    "config-2": [
+      "Solar co-op",
+      "Recalculate six months of bills after corrections to meter readings and credits.",
+    ],
+    "config-3": ["Book index", "Fit revised sections into a printed book and update its index."],
+    "trace-0": ["Crate exchange", "Compare the expected and recorded crate balances after a system failure."],
+    "trace-1": [
+      "Tile rendering",
+      "Determine when each rendering job can finish after correcting the event log.",
+    ],
+    "trace-2": ["Meter revisions", "Decide which late meter readings still count as corrected events arrive."],
+    "trace-3": ["Mural edits", "Merge changes made offline and determine which edits remain visible."],
+    "ledger-0": ["Rendering invoices", "Rebuild a day’s usage and find the cheapest billing plan."],
+    "ledger-1": [
+      "Orchard logistics",
+      "Trace fruit shipments through two depots to find shortages and refunds.",
+    ],
+    "ledger-2": [
+      "Experiment analysis",
+      "Recalculate an experiment after correcting which devices belong to each household.",
+    ],
+    "ledger-3": [
+      "Festival booking",
+      "Choose a festival lineup and check what happens if a booking falls through.",
+    ],
+    "review-0": [
+      "Software releases",
+      "Choose compatible versions of four programs and plan a gradual upgrade.",
+    ],
+    "review-1": ["Museum catalog", "Schedule a museum catalog launch around four teams’ calendars."],
+    "review-2": ["Design system", "Find the cheapest test plan that covers two possible versions of an app."],
+    "review-3": [
+      "Editor rollout",
+      "Decide whether to release an editor change after revisiting the autosave experiment.",
+    ],
+  };
   options(
     "project-pick",
     Object.fromEntries(
-      Object.keys(titles).map((id, i) => [id, `${String(i + 1).padStart(2, "0")} · ${topics[i]}`]),
+      Object.keys(titles).map((id, i) => [id, `${String(i + 1).padStart(2, "0")} · ${topics[id][0]}`]),
     ),
     "review-2",
   );
   function matrix() {
     const data = rows.filter((r) => r.actor === actor && r.project === project.value);
-    byId("project-title").textContent = titles[project.value] + ".";
-    const header = ["Policy", "1", "2", "3", "4", "Lookups", "USD", "Time"];
+    byId("project-title").textContent = topics[project.value][1];
+    const header = ["Method", "1", "2", "3", "4", "Lookups", "USD", "Time"];
     const html = ids
       .map((id) => {
         const r = data.find((r) => r.arm === id),
@@ -348,22 +375,22 @@
           const phase = stages[i];
           const [cls, text, meaning] =
             phase === null
-              ? ["cap", "–", "not reached after project cap"]
+              ? ["cap", "–", "not reached before the project limit"]
               : !phase
                 ? ["deadline", "?", "unknown"]
                 : phase[0]
                   ? ["pass", "✓", "correct"]
                   : phase[1]
-                    ? ["cap", "–", "capped"]
+                    ? ["cap", "–", "reply or tool limit reached"]
                     : ["miss", "×", "incorrect"];
           return `<i class="${cls}" aria-label="Round ${i + 1}: ${meaning}">${text}</i>`;
         }).join("");
-        const head = ["Round", "Replies", "Lookups", "Archived", "Edit requests", "Cuts"];
+        const head = ["Round", "Replies", "Lookups", "Filed", "Edits", "Cuts"];
         const table = stages.length
           ? `<table class="simple"><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${stages
               .map((s, i) =>
                 s === null
-                  ? `<tr><th>${i + 1}</th><td colspan="5">Not reached after project cap</td></tr>`
+                  ? `<tr><th>${i + 1}</th><td colspan="5">Project limit reached before this round</td></tr>`
                   : `<tr><th>${i + 1}</th>${s
                       .slice(2)
                       .map((n) => `<td>${n}</td>`)
@@ -371,8 +398,8 @@
               )
               .join(
                 "",
-              )}</tbody></table><p class="fine">Archived counts automatic replacements. Edit requests may not have been applied. Cuts count compaction events, not individual edits or summary requests.</p>`
-          : "<p>900-second process deadline. A strict miss; per-round grades are unavailable. Cost is a lower bound.</p>";
+              )}</tbody></table><p class="fine">Filed: tool results put away automatically. Edits: requests to change individual messages, not the number of messages changed. Cuts: times Pi compacted the conversation, excluding pruning and voluntary edits.</p>`
+          : "<p>The project hit the 15-minute deadline and failed. We don’t know which rounds passed. The cost shown is a lower bound.</p>";
         return `<button type="button" class="row" aria-expanded="false" aria-controls="detail-${id}"><span class="method">${short[id]}</span>${cells}<span>${stages.length ? lookups : "—"}</span><span>${usd(r.usd)}</span><span>${sec(r.sec)}</span></button><div class="detail" id="detail-${id}" hidden>${table}</div>`;
       })
       .join("");
