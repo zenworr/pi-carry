@@ -1,5 +1,8 @@
 # Pi Carry
 
+> [!NOTE]
+> **Archived.** For context management in [Bitter Pi](https://github.com/zenworr/bitter-pi), use [Checkpoints](https://github.com/zenworr/bitter-pi/blob/main/docs/context.md#checkpoints) to condense earlier turns and [History](https://github.com/zenworr/bitter-pi/blob/main/docs/context.md#history) to retrieve the original messages and tool results.
+
 Carry gives a [Pi](https://github.com/earendil-works/pi) agent a way to organize its working context. If the agent never uses it, Carry can still make room automatically. It needs no companion extension, database, background process or extra model.
 
 ## Think of a desk and a filing cabinet
